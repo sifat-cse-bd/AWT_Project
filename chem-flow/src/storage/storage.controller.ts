@@ -17,7 +17,7 @@ export class StorageController {
   constructor(private readonly storageService: StorageService) {}
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(RegisterableUserRole.MANAGER)
+  @Roles('ADMIN', RegisterableUserRole.MANAGER)
   @Post('create')
   createStorage(@Body() dto: CreateStorageDto): Promise<Storage> {
     return this.storageService.createStorage(dto);

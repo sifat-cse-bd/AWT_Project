@@ -21,19 +21,19 @@ import { AdminModule } from './admin/admin.module.js';
     ConfigModule.forRoot({ isGlobal: true }),
 
     // 2. TypeORM data take from .env
-    TypeOrmModule.forRootAsync({ 
+    TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: ((configService: ConfigService) => ({
+      useFactory: (configService: ConfigService) => ({
         type: 'postgres',
         host: configService.get<string>('DB_HOST'),
-        port: configService.get<number>('DB_PORT'),
+        port: Number(configService.get<string>('DB_PORT') ?? 5432),
         username: configService.get<string>('DB_USERNAME'),
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_NAME'),
         autoLoadEntities: true,
-        synchronize: true,
-      })),
+        synchronize: false,
+      }),
     }),
 
     // 3. Feature Modules
@@ -49,8 +49,8 @@ import { AdminModule } from './admin/admin.module.js';
     SlotsModule,
     AdminModule,
   ],
-  
+
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}

@@ -9,6 +9,8 @@
   "scripts": {
     "build": "nest build",
     "deploy": "nest deploy",
+    "migration:run": "typeorm migration:run -d dist/data-source.js",
+    "migration:show": "typeorm migration:show -d dist/data-source.js",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
@@ -36,6 +38,7 @@
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
+    "dotenv": "^18.0.10",
     "joi": "^18.3.2",
     "multer": "^2.5.0",
     "nodemailer": "^10.6.0",

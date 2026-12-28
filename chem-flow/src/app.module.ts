@@ -13,6 +13,7 @@ import { MailModule } from './mail/mail.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SlotsModule } from './slots/slots.module.js';
+import { CompatibilityModule } from './safety/compatibility.module.js';
 import { AdminModule } from './admin/admin.module.js';
 
 @Module({
@@ -46,6 +47,7 @@ import { AdminModule } from './admin/admin.module.js';
     BookingsModule,
     MailModule,
     AuditModule,
+    CompatibilityModule,
     SlotsModule,
     AdminModule,
   ],

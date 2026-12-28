@@ -11,8 +11,6 @@ import {
     UpdateDateColumn,
 } from 'typeorm';
 import type { Relation } from 'typeorm';
-import { Chemical } from '../../chemicals/entities/chemical.entity.js';
-import { Equipment } from '../../equipments/entities/equipment.entity.js';
 import { Group } from '../../groups/entities/group.entity.js';
 import { Slot } from '../../slots/entities/slot.entity.js';
 import { User } from '../../users/entities/user.entity.js';
@@ -55,9 +53,4 @@ export class Booking {
     @OneToMany(() => Slot, (slot) => slot.booking)
     slots?: Relation<Slot[]>;
 
-    @OneToMany(() => Equipment, (equipment) => equipment.booking)
-    equipments?: Relation<Equipment[]>;
-
-    @OneToMany(() => Chemical, (chemical) => chemical.booking)
-    chemicals?: Relation<Chemical[]>;
 }

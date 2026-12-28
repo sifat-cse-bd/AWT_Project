@@ -11,7 +11,7 @@ import { ChemicalHazardTagEntity } from './chemical-hazard-tag.entity.js';
 @Entity('chemicals')
 export class ChemicalEntity {
   @PrimaryColumn({ type: 'varchar', length: 50, unique: true })
-  id: string; // exp: CHM-1001
+  id: string; // exp: CH-1001
 
   @Column({ type: 'varchar', length: 255, nullable: false })
   name: string;

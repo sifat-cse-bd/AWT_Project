@@ -6,8 +6,8 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { ChemicalEntity } from '../chemicals/entities/chemical.entity.js';
-import { ShelvesEntity } from '../storages/entities/shelves.entity.js';
-import { StorageEntity } from '../storages/entities/storage.entity.js';
+import { ShelvesEntity } from '../storage/entities/shelves.entity.js';
+import { StorageEntity } from '../storage/entities/storage.entity.js';
 import { CompatibilityEngineService } from './compatibility-engine.service.js';
 import { StorageItemEntity } from './entities/storage-item.entity.js';
 import { CompatibilitySeverity } from './enums/compatibility.enum.js';

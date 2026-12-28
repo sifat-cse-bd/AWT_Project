@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ChemicalEntity } from '../chemicals/entities/chemical.entity.js';
-import { StorageEntity } from '../storages/entities/storage.entity.js';
+import { StorageEntity } from '../storage/entities/storage.entity.js';
 import { StorageItemEntity } from './entities/storage-item.entity.js';
 import { IncompatibilityRuleEntity } from './entities/incompatibility-rule.entity.js';
 import { ChemicalPairOverrideEntity } from './entities/chemical-pair-override.entity.js';

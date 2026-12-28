@@ -5,6 +5,7 @@ import { StorageEntity } from './entities/storage.entity.js';
 import { CreateStorageDto } from './dtos/create-storage.dto.js';
 import { ShelvesEntity } from './entities/shelves.entity.js';
 import { StorageType } from './enum/storage.enum.js';
+import { CreateShelveDto } from './dtos/create-shelves.dto.js';
 
 
 

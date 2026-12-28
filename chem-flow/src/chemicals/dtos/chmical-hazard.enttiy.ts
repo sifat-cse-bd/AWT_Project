@@ -1,6 +1,7 @@
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import type { Relation } from 'typeorm';
-import { ChemicalEntity } from './chemical.entity.js';
+import { ChemicalEntity } from '../entities/chemical.entity.js';
+
 
 @Entity('chemical_hazards')
 export class ChemicalHazard {

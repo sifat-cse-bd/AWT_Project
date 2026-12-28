@@ -4,7 +4,6 @@ import {
   Delete,
   Get,
   Param,
-  ParseIntPipe,
   Patch,
   Post,
   Query,
@@ -20,7 +19,7 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { RegisterableUserRole } from '../users/dto/create-user.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
-import { Chemical } from './entities/chemical.entity.js';
+import { ChemicalEntity } from './entities/chemical.entity.js';
 import { PaginationDto } from './dtos/pagination.dto.js';
 
 @ApiTags('chemicals')
@@ -35,7 +34,7 @@ export class ChemicalsController {
   @ApiOperation({
     summary: 'Register a chemical with its CAS number and hazard tags',
   })
-  async createChemical(@Body() dto: CreateChemicalDto): Promise<Chemical> {
+  async createChemical(@Body() dto: CreateChemicalDto): Promise<ChemicalEntity> {
     return this.chemicalsService.create(dto);
   }
 
@@ -59,7 +58,7 @@ export class ChemicalsController {
     RegisterableUserRole.LAB_ASSISTANT,
   )
   @ApiOperation({ summary: 'List registered chemicals' })
-  async getChemicalsList(@Query() pagination: PaginationDto): Promise<Chemical[]> {
+  async getChemicalsList(@Query() pagination: PaginationDto): Promise<ChemicalEntity[]> {
     return this.chemicalsService.getChemicalsList(pagination);
   }
 
@@ -71,9 +70,9 @@ export class ChemicalsController {
   )
   @ApiOperation({ summary: 'Get a registered chemical and its hazard tags' })
   async getChemicalById(
-    @Param('id', ParseIntPipe) id: number,
-  ): Promise<Chemical> {
-    return this.chemicalsService.findOne(id as unknown as string);
+    @Param('id') id: string,
+  ): Promise<ChemicalEntity> {
+    return this.chemicalsService.findOne(id);
   }
 
   @Post(':id/hazard-tags')
@@ -82,19 +81,19 @@ export class ChemicalsController {
     summary: 'Add hazard classes to a chemical and require SDS reverification',
   })
   async addHazardTags(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id') id: string,
     @Body() dto: AddChemicalHazardTagsDto,
   ) {
-    return this.chemicalsService.addHazardTags(id as unknown as string, dto);
+    return this.chemicalsService.addHazardTags(id, dto);
   }
 
   @Patch('update/:id')
   @Roles(RegisterableUserRole.MANAGER)
   @ApiOperation({ summary: 'Update a registered chemical' })
   async updateChemical(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id') id: string,
     @Body() dto: UpdateChemicalDto,
-  ): Promise<Chemical> {
+  ): Promise<ChemicalEntity> {
     return this.chemicalsService.updateChemical(id, dto);
   }
 
@@ -102,7 +101,7 @@ export class ChemicalsController {
   @Roles(RegisterableUserRole.MANAGER)
   @ApiOperation({ summary: 'Soft-delete a registered chemical' })
   async deleteChemical(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id') id: string,
   ): Promise<ResponseDto> {
     return this.chemicalsService.softDeleteChemical(id);
   }

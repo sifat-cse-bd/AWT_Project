@@ -7,8 +7,8 @@ import {
 } from 'typeorm';
 import type { Relation } from 'typeorm';
 import { ChemicalEntity } from '../../chemicals/entities/chemical.entity.js';
-import { StorageEntity } from '../../storages/entities/storage.entity.js';
-import { ShelvesEntity } from '../../storages/entities/shelves.entity.js';
+import { StorageEntity } from '../../storage/entities/storage.entity.js';
+import { ShelvesEntity } from '../../storage/entities/shelves.entity.js';
 
 @Entity('storage_items')
 export class StorageItemEntity {

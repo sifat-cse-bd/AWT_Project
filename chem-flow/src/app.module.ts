@@ -4,7 +4,6 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './users/users.module.js';
-import { EquipmentsModule } from './equipments/equipments.module.js';
 import { ChemicalsModule } from './chemicals/chemicals.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { GroupsModule } from './groups/groups.module.js';
@@ -40,7 +39,6 @@ import { AdminModule } from './admin/admin.module.js';
     // 3. Feature Modules
     AuthModule,
     UsersModule,
-    EquipmentsModule,
     ChemicalsModule,
     StorageModule,
     GroupsModule,

@@ -1,44 +1,127 @@
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+import { Column, Entity, OneToMany, PrimaryColumn } from 'typeorm';
 import type { Relation } from 'typeorm';
-import { Storage } from '../../storage/entities/storage.entity.js';
-import { Booking } from '../../bookings/entities/booking.entity.js';
-
-export enum HazardLevel {
-   LOW = 'LOW', MEDIUM = 'MEDIUM', HIGH = 'HIGH', EXTREME = 'EXTREME'
-}
+import {
+  MeasuringUnit,
+  PhysicalState,
+  StockStatus,
+  StorageCategory,
+} from '../enums/chemical.enum.js';
+import { ChemicalHazardTagEntity } from './chemical-hazard-tag.entity.js';
 
 @Entity('chemicals')
-export class Chemical {
+export class ChemicalEntity {
+  @PrimaryColumn({ type: 'varchar', length: 50, unique: true })
+  id: string; // exp: CHM-1001
 
-   @PrimaryGeneratedColumn()
-   chemId: number;
+  @Column({ type: 'varchar', length: 255, nullable: false })
+  name: string;
 
-   @Column({ type: 'varchar' })
-   name: string;
+  @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
+  synonyms: string[];
 
-   @Column({ type: 'text', nullable: true })
-   description: string | null;
+  @Column({
+    name: 'cas_number',
+    type: 'varchar',
+    length: 100,
+    unique: true,
+    nullable: true,
+  })
+  casNumber?: string;
 
-   @Column({ type: 'enum', enum: HazardLevel, default: HazardLevel.LOW })
-   hazardLevel: HazardLevel;
+  @Column({
+    name: 'chemical_formula',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
+  chemicalFormula?: string | null;
 
-   @Column({ type: 'date' })//"YYYY-MM-DD"
-   expiryDate: string;
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  concentration?: string | null;
 
-   @Column({ type: 'bool', default: true })
-   availability: boolean;
+  @Column({ name: 'sds_summary', type: 'text', nullable: true })
+  sdsSummary?: string | null;
 
-   @ManyToOne(() => Storage, p => p.chemicals)
-   @JoinColumn({ name: 'storeId' })
-   storage: Relation<Storage>;
+  @Column({ name: 'hazard_data_verified', type: 'boolean', default: false })
+  hazardDataVerified: boolean;
 
-   @ManyToOne(() => Booking, (booking) => booking.chemicals, {nullable: true, onDelete: 'SET NULL'
-   })
-   @JoinColumn({ name: 'bookingId' })
-   booking?: Relation<Booking> | null;
+  @Column({
+    name: 'physical_state',
+    type: 'enum',
+    enum: PhysicalState,
+    nullable: false,
+  })
+  physicalState: PhysicalState;
 
-   //TIMESTAMPs
-   @CreateDateColumn({ type: 'timestamptz' }) createdAt: Date;
-   @UpdateDateColumn({ name: 'updateAt', type: 'timestamptz' }) updateAt: Date;
-   @DeleteDateColumn({ name: 'deleteAt', type: 'timestamptz', nullable: true }) deleteAt?: Date;
+  @Column({
+    name: 'storage_category',
+    type: 'enum',
+    enum: StorageCategory,
+    nullable: false,
+  })
+  storageCategory: StorageCategory;
+
+  @Column({
+    name: 'light_sensitive',
+    type: 'boolean',
+    default: false,
+    nullable: false,
+  })
+  lightSensitive: boolean;
+
+  @Column({
+    name: 'min_temp_req',
+    type: 'decimal',
+    precision: 6,
+    scale: 2,
+    nullable: true,
+  })
+  minTempReq?: number | null;
+
+  @Column({
+    name: 'max_temp_req',
+    type: 'decimal',
+    precision: 6,
+    scale: 2,
+    nullable: true,
+  })
+  maxTempReq?: number | null;
+
+  @Column({ type: 'enum', enum: MeasuringUnit, nullable: false })
+  unit: MeasuringUnit; // exp: ml, g, L
+
+  @Column({
+    name: 'min_threshold',
+    type: 'decimal',
+    precision: 12,
+    scale: 2,
+    nullable: false,
+  })
+  minThreshold: number;
+
+  @Column({
+    name: 'total_stock_volume',
+    type: 'decimal',
+    precision: 12,
+    scale: 2,
+    nullable: false,
+  })
+  totalStockVolume: number;
+
+  @Column({
+    name: 'stock_status',
+    type: 'enum',
+    enum: StockStatus,
+    nullable: false,
+  })
+  stockStatus: StockStatus;
+
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  description?: string | null;
+
+  @OneToMany(
+    () => ChemicalHazardTagEntity,
+    (chemicalHazardTag) => chemicalHazardTag.chemical,
+  )
+  hazardTags: Relation<ChemicalHazardTagEntity[]>;
 }

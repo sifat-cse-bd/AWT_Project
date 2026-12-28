@@ -2,11 +2,18 @@ import { Module } from '@nestjs/common';
 import { ChemicalsService } from './chemicals.service.js';
 import { ChemicalsController } from './chemicals.controller.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Chemical } from './entities/chemical.entity.js';
-import { Storage } from '../storage/entities/storage.entity.js';
+import { ChemicalEntity } from './entities/chemical.entity.js';
+import { ChemicalHazardTagEntity } from './entities/chemical-hazard-tag.entity.js';
+import { HazardTagEntity } from '../safety/entities/hazard-tag.entity.js';
 
 @Module({
-  imports:[TypeOrmModule.forFeature([Chemical, Storage])],
+  imports: [
+    TypeOrmModule.forFeature([
+      ChemicalEntity,
+      ChemicalHazardTagEntity,
+      HazardTagEntity,
+    ]),
+  ],
   controllers: [ChemicalsController],
   providers: [ChemicalsService],
 })

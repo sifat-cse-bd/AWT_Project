@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
-import { CreateStorageDto } from './dto/create-storage.dto.js';
+import { CreateStorageDto } from './dtos/create-storage.dto.js';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { StorageService } from './storage.service.js';
 import { LightCondition, StorageType } from './enum/storage.enum.js';

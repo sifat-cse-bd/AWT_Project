@@ -2,10 +2,9 @@ import { Injectable, ConflictException, InternalServerErrorException, BadRequest
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { StorageEntity } from './entities/storage.entity.js';
-import { CreateStorageDto } from './dto/create-storage.dto.js';
+import { CreateStorageDto } from './dtos/create-storage.dto.js';
 import { ShelvesEntity } from './entities/shelves.entity.js';
 import { StorageType } from './enum/storage.enum.js';
-import { CreateShelveDto } from './dto/create-shelves.dto.js';
 
 
 
@@ -47,10 +46,6 @@ export class StorageService {
         } else {
             return `${prefix}-${String(1).padStart(4, '0')}`;
         }
-    }
-
-    async generateShelfNumber(dto: CreateShelveDto) {
-
     }
 
     async createStorage(storageDto: CreateStorageDto) {

@@ -2,6 +2,7 @@ import {
   IsString,
   IsNotEmpty,
   IsOptional,
+  IsInt,
   IsNumber,
   Min,
   IsEnum,
@@ -21,7 +22,7 @@ export class CreateStorageDto {
   @ApiProperty({ example: 5, default: 5 })
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
+  @IsInt()
   @Min(1)
   shelfNumber: number = 5;
 
@@ -51,7 +52,10 @@ export class CreateStorageDto {
     nullable: true,
     description: 'Required when type is CABINET.',
   })
-  @ValidateIf((dto: CreateStorageDto) => dto.type === StorageType.CABINET)
+  @ValidateIf(
+    (dto: CreateStorageDto) =>
+      dto.type === StorageType.CABINET || dto.cabinetType != null,
+  )
   @IsEnum(CabinetType)
   cabinetType?: CabinetType;
 

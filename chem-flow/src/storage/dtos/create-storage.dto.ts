@@ -1,29 +1,84 @@
-import { ApiProperty } from "@nestjs/swagger";
-import { IsInt, IsNotEmpty, IsPositive, IsString } from "class-validator";
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsNumber,
+  Min,
+  IsEnum,
+  ValidateIf,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { StorageType, LightCondition } from '../enum/storage.enum.js';
+import { CabinetType } from '../../safety/enums/compatibility.enum.js';
 
-export class CreateStorageDto{
+export class CreateStorageDto {
+  @ApiProperty({ example: 'Corrosive Safety Cabinet, Lab Fridge 1' })
+  @IsString()
+  @IsNotEmpty()
+  name: string;
 
-    @IsString()
-    @ApiProperty({
-        description:'Storage section',
-        example: 'sec-A'
-    })
-    section:string;
+  @ApiProperty({ example: 5, default: 5 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  shelfNumber: number = 5;
 
-    @IsString()
-    @ApiProperty({
-        description:'Storage Shelf',
-        example: 'shelf-1'
-    })
-    shelf:string;
-    //Nahian
-    @ApiProperty
-    ({
-        description: 'Lab Assistant ID assigned to this storage',
-        example: 'LAS-001'
-    })
-    @IsString()
-    @IsNotEmpty()
-    userId: string;
-    //Nahian
+  @ApiProperty({
+    enum: Object.values(StorageType),
+    enumName: 'StorageType',
+    example: StorageType.FREEZER,
+    description:
+      'Allowed values: CABINET, OPEN_RACK, FRIDGE, EXPLOSION_FRIDGE, FREEZER, DESICCATOR, FUME_HOOD, GAS_RACK.',
+  })
+  @IsEnum(StorageType)
+  @IsNotEmpty()
+  type: StorageType;
+
+  @ApiProperty({
+    enum: Object.values(LightCondition),
+    enumName: 'LightCondition',
+    example: LightCondition.DARK,
+    description: 'Allowed values: LIGHT, DARK.',
+  })
+  @IsEnum(LightCondition)
+  @IsNotEmpty()
+  lightCondition: LightCondition;
+
+  @ApiPropertyOptional({
+    enum: CabinetType,
+    nullable: true,
+    description: 'Required when type is CABINET.',
+  })
+  @ValidateIf((dto: CreateStorageDto) => dto.type === StorageType.CABINET)
+  @IsEnum(CabinetType)
+  cabinetType?: CabinetType;
+
+  // @ApiProperty({
+  //   enum: AllowedCategory,
+  //   example: AllowedCategory.FLAMMABLE,
+  // })
+  // @IsEnum(AllowedCategory)
+  // @IsNotEmpty()
+  // allowedCategory: AllowedCategory;
+
+  @ApiPropertyOptional({ example: 5.5, nullable: true, default: null })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  minTemp: number | null = null;
+
+  @ApiPropertyOptional({ example: 25, nullable: true, default: null })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  maxTemp: number | null = null;
+
+  @ApiPropertyOptional({
+    example: 'Upper Glass Door - Shelf 1',
+  })
+  @IsString()
+  @IsOptional()
+  description?: string;
 }

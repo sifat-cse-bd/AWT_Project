@@ -1,32 +1,121 @@
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn, ManyToMany, ManyToOne, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+  DeleteDateColumn,
+  OneToMany,
+} from 'typeorm';
 import type { Relation } from 'typeorm';
-import { Chemical } from "../../chemicals/entities/chemical.entity.js";
-import { User } from '../../users/entities/user.entity.js';
-import { Equipment } from "../../equipments/entities/equipment.entity.js";
 
+import { ShelvesEntity } from './shelves.entity.js';
+import { StorageType, LightCondition } from '../enum/storage.enum.js';
+import { CabinetType } from '../../safety/enums/compatibility.enum.js';
+import { StorageItemEntity } from '../../safety/entities/storage-item.entity.js';
 
-@Entity('storage')
-export class Storage{
+@Entity('storages')
+export class StorageEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
-    @PrimaryGeneratedColumn()
-    storeId:number;
+  @Column({ unique: true })
+  code: string;
 
-    @Column({type:'varchar', unique:true})
-    section:string;
+  @Column()
+  name: string;
 
-    @Column({type:'varchar'})
-    shelf:string;
+  @Column()
+  shelfNumber: number;
 
-    @OneToMany(()=>Chemical,p=>p.storage)
-    chemicals:Relation<Chemical[]>;
+  @Column({ type: 'enum', enum: StorageType })
+  type: StorageType;
 
-    @ManyToMany(() => Equipment, equipment => equipment.storages)
-    equipments: Relation<Equipment[]>;
+  @Column({ name: 'cabinet_type', type: 'varchar', length: 32, nullable: true })
+  cabinetType: CabinetType | null;
 
-    @ManyToOne(() => User, user => user.storages, {
-    nullable: false,
-    onDelete: 'CASCADE',
-    })
-    @JoinColumn({ name: 'userId', referencedColumnName: 'userId' })
-    labAssistant: Relation<User>;
+  @Column({ type: 'enum', enum: LightCondition })
+  lightCondition: LightCondition;
+
+  @Column({ type: 'float', nullable: true })
+  minTemp: number | null;
+
+  @Column({ type: 'float', nullable: true })
+  maxTemp: number | null;
+
+  @Column({ type: 'text', nullable: true })
+  description: string | null;
+
+  @OneToMany(() => ShelvesEntity, (shelf) => shelf.storage, {
+    cascade: ['insert', 'update'],
+  })
+  shelves: Relation<ShelvesEntity[]>;
+
+  @OneToMany(() => StorageItemEntity, (item) => item.storage)
+  storageItems: Relation<StorageItemEntity[]>;
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @UpdateDateColumn()
+  updatedAt: Date;
+
+  @DeleteDateColumn()
+  deletedAt: Date | null;
 }
+
+// @PrimaryGeneratedColumn({ name: 'compartment_id' })
+// compartmentId: number;
+
+// @Column({
+//     name: 'compartment_code',
+//     type: 'varchar',
+//     length: 50,
+//     unique: true,
+// })
+// compartmentCode: string;
+
+// @Column({ name: 'parent_code', type: 'varchar', length: 50 })
+// parentCode: string;
+
+// @Column({ name: 'type', type: 'varchar', length: 50 })
+// type: string;
+
+// @Column({ name: 'allowed_category', type: 'varchar', length: 100 })
+// allowedCategory: string;
+
+// @Column({ name: 'door_type', type: 'varchar', length: 20, nullable: true })
+// doorType: string;
+
+// @Column({
+//     name: 'min_temp',
+//     type: 'decimal',
+//     precision: 5,
+//     scale: 2,
+//     nullable: true,
+// })
+// minTemp: number;
+
+// @Column({
+//     name: 'max_temp',
+//     type: 'decimal',
+//     precision: 5,
+//     scale: 2,
+//     nullable: true,
+// })
+// maxTemp: number;
+
+// @OneToMany(() => Shelf, (shelf) => shelf.compartment)
+// shelves: Shelf[];
+
+// @Column({ name: 'description', type: 'text', nullable: true })
+// description: string;
+
+// @CreateDateColumn({ name: 'created_at' })
+// createdAt: Date;
+
+// @UpdateDateColumn({ name: 'updated_at' })
+// updatedAt: Date;
+
+// @DeleteDateColumn({ name: 'deleted_at' })
+// deletedAt: Date;

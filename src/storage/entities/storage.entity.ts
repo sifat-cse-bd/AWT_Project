@@ -6,6 +6,8 @@ import {
   UpdateDateColumn,
   DeleteDateColumn,
   OneToMany,
+  ManyToOne,
+  JoinColumn,
 } from 'typeorm';
 import type { Relation } from 'typeorm';
 
@@ -21,6 +23,22 @@ export class StorageEntity {
 
   @Column({ unique: true })
   code: string;
+
+  @Column({ name: 'building_name', type: 'varchar', length: 120, default: 'MAIN' })
+  buildingName: string;
+
+  @Column({ name: 'room_name', type: 'varchar', length: 120, default: 'LAB' })
+  roomName: string;
+
+  @Column({ name: 'qr_code', type: 'varchar', length: 64, unique: true })
+  qrCode: string;
+
+  @Column({ name: 'parent_id', type: 'uuid', nullable: true })
+  parentId: string | null;
+
+  @ManyToOne(() => StorageEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'parent_id' })
+  parent: Relation<StorageEntity> | null;
 
   @Column()
   name: string;

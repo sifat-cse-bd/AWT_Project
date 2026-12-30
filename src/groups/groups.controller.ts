@@ -18,17 +18,17 @@ export class GroupsController {
 
   @ApiOperation({
     summary: 'Create a lab group',
-    description: 'Only an authenticated STUDENT can create a group. Omit memberUserIds or send an empty array to create a solo group; maximum total membership is five including the creator.',
+    description: 'Only an authenticated MEMBER can create a group. Omit memberUserIds or send an empty array to create a solo group; maximum total membership is five including the creator.',
   })
   @ApiResponse({ status: 201, description: 'Group created with its membership list.' })
   @ApiResponse({ status: 401, description: 'Authentication required.' })
-  @ApiResponse({ status: 403, description: 'Only STUDENT users can create groups.' })
+  @ApiResponse({ status: 403, description: 'Only MEMBER users can create groups.' })
   @ApiResponse({ status: 404, description: 'A member userId does not identify an active user.' })
   @ApiResponse({ status: 409, description: 'A group already uses this name.' })
   @ApiResponse({ status: 400, description: 'Invalid body, duplicate memberUserIds, or the group would exceed five total members including its creator.' })
   @Post()
   @UseGuards(RolesGuard)
-  @Roles(RegisterableUserRole.STUDENT)
+  @Roles(RegisterableUserRole.MEMBER)
   create(@Body() dto: CreateGroupDto, @Req() request: { user: AuthUser }) {
     return this.groupsService.create(dto, request.user);
   }

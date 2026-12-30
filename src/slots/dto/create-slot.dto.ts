@@ -28,6 +28,11 @@ export class CreateSlotDto {
   @IsString()
   day?: string;
 
+  @ApiProperty({ example: 'Chemistry Lab 1' })
+  @IsOptional()
+  @IsString()
+  room?: string;
+
   @ApiProperty({
     example: '2026-12-01',
     required: false,

@@ -17,7 +17,7 @@ export class GroupsService {
   ) {}
 
   async create(dto: CreateGroupDto, actor: AuthUser) {
-    if (actor.accountType !== 'USER' || actor.role !== UserRole.STUDENT) {
+    if (actor.accountType !== 'USER' || actor.role !== UserRole.MEMBER) {
       throw new ForbiddenException('Only authenticated students can create groups');
     }
 
@@ -62,7 +62,7 @@ export class GroupsService {
   async findAll(actor: AuthUser) {
     const query = this.groupQuery().orderBy('group.createdAt', 'DESC');
 
-    if (actor.accountType === 'USER' && actor.role === UserRole.STUDENT) {
+    if (actor.accountType === 'USER' && actor.role === UserRole.MEMBER) {
       query.andWhere(
         '(creator.userId = :userId OR member.userId = :userId)',
         { userId: actor.userId },
@@ -181,7 +181,7 @@ export class GroupsService {
     if (actor.accountType === 'USER' && actor.role === UserRole.LAB_ASSISTANT) {
       return Boolean(group.booking?.userId && !group.booking.cancelAt);
     }
-    if (actor.accountType !== 'USER' || actor.role !== UserRole.STUDENT) {
+    if (actor.accountType !== 'USER' || actor.role !== UserRole.MEMBER) {
       return false;
     }
 
@@ -210,7 +210,7 @@ export class GroupsService {
 
   private async findStudent(userId: string) {
     const student = await this.usersRepo.findOne({
-      where: { userId, role: UserRole.STUDENT, isActive: true },
+      where: { userId, role: UserRole.MEMBER, isActive: true },
     });
     if (!student) {
       throw new NotFoundException(`Active student ${userId} not found`);

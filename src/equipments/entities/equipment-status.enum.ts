@@ -1,0 +1,7 @@
+export enum EquipmentStatus {
+  AVAILABLE = 'AVAILABLE',
+  IN_USE = 'IN_USE',
+  MAINTENANCE = 'MAINTENANCE',
+  DAMAGED = 'DAMAGED',
+  RETIRED = 'RETIRED',
+}

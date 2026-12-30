@@ -1,5 +1,6 @@
-import {IsNotEmpty, IsString, IsEnum, Min, IsInt} from 'class-validator';
+import {IsNotEmpty, IsString, Min, IsInt, IsOptional, IsEnum} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { EquipmentTrackingMode } from '../entities/equipment.entity.js';
 
 export class CreateEquipmentDto {
   @ApiProperty({ example: 'Enter Equipment Name' })
@@ -26,5 +27,9 @@ export class CreateEquipmentDto {
   @IsString({message: 'Lab Assistant ID must be a valid string.'})
   @IsNotEmpty({message: 'Lab Assistant ID cannot be empty.'})
   userId: string;
+
+  @ApiProperty({ enum: EquipmentTrackingMode, required: false })
+  @IsOptional() @IsEnum(EquipmentTrackingMode)
+  trackingMode?: EquipmentTrackingMode;
 
 }

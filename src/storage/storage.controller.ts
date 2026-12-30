@@ -1,15 +1,25 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { CreateStorageDto } from './dtos/create-storage.dto.js';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { StorageService } from './storage.service.js';
 import { LightCondition, StorageType } from './enum/storage.enum.js';
+import { ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { RegisterableUserRole } from '../users/dto/create-user.dto.js';
+import type { AuthUser } from '../auth/auth-user.js';
+import { Req } from '@nestjs/common';
 
 
 @ApiTags('storage')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('storage')
 export class StorageController {
   constructor(private readonly storageService: StorageService) { }
   @Post()
+  @Roles('ADMIN', RegisterableUserRole.MANAGER)
   @ApiOperation({
     summary: 'Create a new storage',
     description: `
@@ -22,8 +32,15 @@ Allowed lightCondition values:
 ${Object.values(LightCondition).join(', ')}
     `,
   })
-  async createStorage(@Body() storageDto: CreateStorageDto) {
-    return await this.storageService.createStorage(storageDto);
+  async createStorage(@Body() storageDto: CreateStorageDto, @Req() req: { user: AuthUser }) {
+    return await this.storageService.createStorage(storageDto, req.user);
+  }
+
+  @Get('qr/:code')
+  @Roles('ADMIN', RegisterableUserRole.MANAGER, RegisterableUserRole.LAB_ASSISTANT, RegisterableUserRole.MEMBER)
+  @ApiOperation({ summary: 'Load storage contents after an authenticated location QR scan' })
+  getByQr(@Param('code') code: string) {
+    return this.storageService.getByQr(code);
   }
 
   @Get('cabinet')

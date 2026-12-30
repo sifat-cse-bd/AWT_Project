@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   UseGuards,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { SlotsService } from './slots.service.js';
@@ -17,6 +18,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { RegisterableUserRole } from '../users/dto/create-user.dto.js';
+import type { AuthUser } from '../auth/auth-user.js';
 
 @ApiTags('Slots')
 @ApiBearerAuth()
@@ -29,16 +31,16 @@ export class SlotsController {
   @ApiResponse({ status: 201, description: 'The slot has been successfully created.' })
   @ApiResponse({ status: 400, description: 'Bad Request / Validation failed.' })
   @ApiResponse({ status: 403, description: 'Forbidden. You do not have permission to perform this action.' })
-  @Roles('ADMIN')
+  @Roles('ADMIN', RegisterableUserRole.LAB_ASSISTANT)
   @Post()
-  create(@Body() dto: CreateSlotDto) {
-    return this.slotsService.create(dto);
+  create(@Body() dto: CreateSlotDto, @Req() req: { user: AuthUser }) {
+    return this.slotsService.create(dto, req.user);
   }
 
   @ApiOperation({ summary: 'Get all slots', description: 'All roles can retrieve a list of all registered slots.' })
   @ApiResponse({ status: 200, description: 'List of slots retrieved successfully.' })
   @ApiResponse({ status: 403, description: 'Forbidden. You do not have permission to perform this action.' })
-  @Roles('ADMIN', RegisterableUserRole.MANAGER, RegisterableUserRole.STUDENT, RegisterableUserRole.LAB_ASSISTANT)
+  @Roles('ADMIN', RegisterableUserRole.MANAGER, RegisterableUserRole.MEMBER, RegisterableUserRole.LAB_ASSISTANT)
   @Get()
   findAll() 
   {
@@ -48,7 +50,7 @@ export class SlotsController {
   @ApiOperation({ summary: 'Get a slot by ID', description: 'All roles can retrieve details of a specific slot.' })
   @ApiResponse({ status: 200, description: 'Slot found successfully.' })
   @ApiResponse({ status: 403, description: 'Forbidden. You do not have permission to perform this action.' })
-  @Roles('ADMIN', RegisterableUserRole.MANAGER, RegisterableUserRole.STUDENT, RegisterableUserRole.LAB_ASSISTANT)
+  @Roles('ADMIN', RegisterableUserRole.MANAGER, RegisterableUserRole.MEMBER, RegisterableUserRole.LAB_ASSISTANT)
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) 
   {
@@ -58,13 +60,14 @@ export class SlotsController {
   @ApiOperation({ summary: 'Update a slot', description: 'Only administrators can update slot details.' })
   @ApiResponse({ status: 200, description: 'The slot has been successfully updated.' })
   @ApiResponse({ status: 400, description: 'Bad Request / Validation failed.' })
-  @Roles('ADMIN')
+  @Roles('ADMIN', RegisterableUserRole.LAB_ASSISTANT)
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateSlotDto
+    @Body() dto: UpdateSlotDto,
+    @Req() req: { user: AuthUser },
   ) {
-    return this.slotsService.update(id, dto);
+    return this.slotsService.update(id, dto, req.user);
   }
 
   @ApiOperation({ summary: 'Delete a slot', description: 'Only administrators can delete slots.' })
@@ -72,9 +75,9 @@ export class SlotsController {
   @ApiResponse({ status: 403, description: 'Forbidden. You do not have permission to perform this action.' })
   @ApiResponse({ status: 404, description: 'Slot not found.' })
   @ApiResponse({ status: 409, description: 'Conflict. The slot cannot be deleted due to existing dependencies.' })
-  @Roles('ADMIN')
+  @Roles('ADMIN', RegisterableUserRole.LAB_ASSISTANT)
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.slotsService.remove(id);
+  remove(@Param('id', ParseIntPipe) id: number, @Req() req: { user: AuthUser }) {
+    return this.slotsService.remove(id, req.user);
   }
 }

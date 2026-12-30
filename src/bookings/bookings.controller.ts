@@ -24,6 +24,8 @@ import { RegisterableUserRole } from '../users/dto/create-user.dto.js';
 import { BookingsService } from './bookings.service.js';
 import { CreateBookingDto } from './dto/create-booking.dto.js';
 import { UpdateBookingDto } from './dto/update-booking.dto.js';
+import { RejectBookingDto } from './dto/reject-booking.dto.js';
+import { CompleteBookingDto } from './dto/complete-booking.dto.js';
 
 @ApiTags('bookings')
 @ApiBearerAuth()
@@ -34,14 +36,14 @@ export class BookingsController {
 
     @Post()
     @UseGuards(RolesGuard)
-    @Roles(RegisterableUserRole.STUDENT)
+    @Roles(RegisterableUserRole.MEMBER)
     @ApiOperation({
         summary: 'Request a group booking',
-        description: 'An authenticated STUDENT who belongs to the group may submit one booking request for it.',
+        description: 'An authenticated MEMBER who belongs to the group may submit one booking request for it.',
     })
     @ApiResponse({ status: 201, description: 'Booking request created.' })
     @ApiResponse({ status: 401, description: 'Authentication required.' })
-    @ApiResponse({ status: 403, description: 'Only a group member with the STUDENT role may create a booking.' })
+    @ApiResponse({ status: 403, description: 'Only a group member with the MEMBER role may create a booking.' })
     @ApiResponse({ status: 404, description: 'Group not found.' })
     @ApiResponse({ status: 409, description: 'The group already has a booking request.' })
     create(@Body() dto: CreateBookingDto, @Req() request: { user: AuthUser }) {
@@ -109,14 +111,14 @@ export class BookingsController {
 
     @Post(':bookingId/approve')
     @UseGuards(RolesGuard)
-    @Roles(RegisterableUserRole.MANAGER)
+    @Roles('ADMIN', RegisterableUserRole.MANAGER, RegisterableUserRole.LAB_ASSISTANT)
     @ApiOperation({
         summary: 'Approve a booking request',
-        description: 'An authenticated MANAGER approves an uncancelled request by assigning their userId.',
+        description: 'An administrator, manager, or lab assistant approves a submitted request and reserves resources.',
     })
     @ApiParam({ name: 'bookingId', description: 'Generated numeric booking primary key.' })
     @ApiResponse({ status: 201, description: 'Booking approved and manager assigned.' })
-    @ApiResponse({ status: 403, description: 'Only MANAGER users can approve bookings; ADMIN cannot approve.' })
+    @ApiResponse({ status: 403, description: 'Only staff can approve bookings.' })
     @ApiResponse({ status: 404, description: 'Booking not found.' })
     @ApiResponse({ status: 409, description: 'The request is cancelled or already approved.' })
     approve(
@@ -124,5 +126,31 @@ export class BookingsController {
         @Req() request: { user: AuthUser },
     ) {
         return this.bookingsService.approve(bookingId, request.user);
+    }
+
+    @Post(':bookingId/reject')
+    @UseGuards(RolesGuard)
+    @Roles('ADMIN', RegisterableUserRole.MANAGER, RegisterableUserRole.LAB_ASSISTANT)
+    reject(
+        @Param('bookingId', ParseIntPipe) bookingId: number,
+        @Body() dto: RejectBookingDto,
+        @Req() request: { user: AuthUser },
+    ) {
+        return this.bookingsService.reject(bookingId, dto.reason, request.user);
+    }
+
+    @Post(':bookingId/check-in')
+    @UseGuards(RolesGuard)
+    @Roles('ADMIN', RegisterableUserRole.MANAGER, RegisterableUserRole.LAB_ASSISTANT)
+    checkIn(@Param('bookingId', ParseIntPipe) bookingId: number, @Req() request: { user: AuthUser }) {
+        return this.bookingsService.checkIn(bookingId, request.user);
+    }
+
+    @Post(':bookingId/complete')
+    @UseGuards(RolesGuard)
+    @Roles('ADMIN', RegisterableUserRole.MANAGER, RegisterableUserRole.LAB_ASSISTANT)
+    complete(@Param('bookingId', ParseIntPipe) bookingId: number, @Body() dto: CompleteBookingDto,
+        @Req() request: { user: AuthUser }) {
+        return this.bookingsService.complete(bookingId, dto, request.user);
     }
 }

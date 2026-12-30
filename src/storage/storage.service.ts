@@ -6,6 +6,11 @@ import { CreateStorageDto } from './dtos/create-storage.dto.js';
 import { ShelvesEntity } from './entities/shelves.entity.js';
 import { StorageType } from './enum/storage.enum.js';
 import { CreateShelveDto } from './dtos/create-shelves.dto.js';
+import { randomBytes } from 'node:crypto';
+import { ChemicalContainer } from '../inventory/entities/container.entity.js';
+import { StorageItemEntity } from '../safety/entities/storage-item.entity.js';
+import { AuditService } from '../audit/audit.service.js';
+import type { AuthUser } from '../auth/auth-user.js';
 
 
 
@@ -27,6 +32,7 @@ export class StorageService {
         private readonly dataSource: DataSource,
         @InjectRepository(StorageEntity)
         private readonly storageRepo: Repository<StorageEntity>,
+        private readonly audit: AuditService,
     ) { }
 
 
@@ -49,7 +55,7 @@ export class StorageService {
         }
     }
 
-    async createStorage(storageDto: CreateStorageDto) {
+    async createStorage(storageDto: CreateStorageDto, actor: AuthUser) {
         try {
             return await this.dataSource.transaction(async (manager) => {
 
@@ -66,9 +72,24 @@ export class StorageService {
 
 
                 // 2. Create Storage
+                if (storageDto.parentId) {
+                    const parent = await storageRepo.findOne({ where: { id: storageDto.parentId } });
+                    if (!parent) throw new NotFoundException(`Parent location ${storageDto.parentId} was not found.`);
+                }
                 const savedStorage = await storageRepo.save({
-                    ...storageDto,
+                    name: storageDto.name,
+                    shelfNumber: storageDto.shelfNumber,
+                    type: storageDto.type,
+                    lightCondition: storageDto.lightCondition,
+                    cabinetType: storageDto.cabinetType ?? null,
+                    minTemp: storageDto.minTemp ?? null,
+                    maxTemp: storageDto.maxTemp ?? null,
+                    description: storageDto.description ?? null,
+                    parentId: storageDto.parentId ?? null,
                     code,
+                    buildingName: storageDto.buildingName ?? 'MAIN',
+                    roomName: storageDto.roomName ?? 'LAB',
+                    qrCode: randomBytes(24).toString('base64url'),
                     // minTemp: storageDto.minTemp ?? null,
                     // maxTemp: storageDto.maxTemp ?? null,
                 });
@@ -97,12 +118,17 @@ export class StorageService {
                 // 4. Save All Shelves
                 const savedShelves = await shelveRepo.save(shelves);
 
+                await this.audit.logAction(manager, 'CREATE_STORAGE_LOCATION', actor.userId,
+                    savedStorage.id, { code, type: savedStorage.type, buildingName: savedStorage.buildingName,
+                        roomName: savedStorage.roomName }, undefined);
+
 
                 return {
                     message: 'Storage created successfully!',
                     data: {
                         storage: savedStorage,
                         shelves: savedShelves,
+                        qrUrl: `${(process.env.PUBLIC_API_URL ?? `http://localhost:${process.env.PORT ?? '5000'}`).replace(/\/$/, '')}/storage/qr/${savedStorage.qrCode}`,
                     },
                 };
             });
@@ -121,6 +147,23 @@ export class StorageService {
                 'Failed to create storage',
             );
         }
+    }
+
+    async getByQr(qrCode: string) {
+        const storage = await this.storageRepo.findOne({ where: { qrCode }, relations: { shelves: true } });
+        if (!storage) throw new NotFoundException('Storage location QR code was not found.');
+        const [containers, legacyItems] = await Promise.all([
+            this.dataSource.getRepository(ChemicalContainer).find({
+                where: { locationId: storage.id },
+                relations: { chemical: { hazardTags: { hazardTag: true } }, shelf: true },
+                order: { chemicalId: 'ASC', expiresOn: 'ASC' },
+            }),
+            this.dataSource.getRepository(StorageItemEntity).find({
+                where: { locationId: storage.id },
+                relations: { chemical: { hazardTags: { hazardTag: true } }, shelf: true },
+            }),
+        ]);
+        return { storage, containers, legacyItems };
     }
 
     async getAllStorageByType(storageType: StorageType) {

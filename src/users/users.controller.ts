@@ -34,7 +34,7 @@ export class UsersController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Admin creates a user account',
-    description: 'Only ADMIN may create STUDENT, MANAGER, or LAB_ASSISTANT accounts.',
+    description: 'Only ADMIN may create MEMBER, MANAGER, or LAB_ASSISTANT accounts.',
   })
   @ApiResponse({ status: 201, description: 'User created successfully.' })
   @ApiResponse({ status: 401, description: 'Authentication required.' })
@@ -122,7 +122,7 @@ export class UsersController {
   @Patch(':userId')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(
-  RegisterableUserRole.STUDENT, 
+  RegisterableUserRole.MEMBER,
   RegisterableUserRole.MANAGER, 
   RegisterableUserRole.LAB_ASSISTANT
 )
@@ -178,6 +178,7 @@ export class UsersController {
   @ApiResponse({status: 404, description: 'User not found.'})
   @ApiBearerAuth()
   @Roles('ADMIN')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Delete('hard/:userId')
   hardRemove(@Param('userId') userId: string)
    {

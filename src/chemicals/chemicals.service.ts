@@ -20,6 +20,8 @@ import {
   StockStatus,
 } from './enums/chemical.enum.js';
 import { HazardTagEntity } from '../safety/entities/hazard-tag.entity.js';
+import { AuditService } from '../audit/audit.service.js';
+import type { AuthUser } from '../auth/auth-user.js';
 
 @Injectable()
 export class ChemicalsService {
@@ -29,6 +31,7 @@ export class ChemicalsService {
     private readonly chemicalRepository: Repository<ChemicalEntity>,
     @InjectRepository(HazardTagEntity)
     private readonly hazardTagRepository: Repository<HazardTagEntity>,
+    private readonly audit: AuditService,
   ) {}
 
   private assertNotPastDate(dateStr?: string): void {
@@ -76,7 +79,7 @@ export class ChemicalsService {
   }
 
   // Create (keeps old functionality + transaction, CAS check, hazard tags, PG error codes)
-  async createChemical(dto: CreateChemicalDto): Promise<ChemicalEntity> {
+  async createChemical(dto: CreateChemicalDto, actor?: AuthUser): Promise<ChemicalEntity> {
     this.assertNotPastDate((dto as CreateChemicalDto & { expiryDate?: string }).expiryDate);
 
     const hazardTagCodes = dto.hazardTagCodes ?? [];
@@ -144,6 +147,11 @@ export class ChemicalsService {
           );
         }
 
+        if (actor) {
+          await this.audit.logAction(manager, 'CREATE_CHEMICAL', actor.userId, savedChemical.id,
+            { name: savedChemical.name, casNumber: savedChemical.casNumber }, undefined);
+        }
+
         return chemicalRepo.findOneOrFail({
           where: { id: savedChemical.id },
           relations: { hazardTags: { hazardTag: true } },
@@ -170,11 +178,11 @@ export class ChemicalsService {
   }
 
   // Alias for compatibility with updated controller naming
-  create(dto: CreateChemicalDto): Promise<ChemicalEntity> {
-    return this.createChemical(dto);
+  create(dto: CreateChemicalDto, actor?: AuthUser): Promise<ChemicalEntity> {
+    return this.createChemical(dto, actor);
   }
 
-  // Read list (preserves pagination + 404 when empty + hazardTags relation)
+  // Read list; an empty registry is a valid empty collection response.
   async getChemicalsList({
     page = 1,
     limit = 10,
@@ -186,9 +194,6 @@ export class ChemicalsService {
       take: limit,
     });
 
-    if (list.length === 0) {
-      throw new NotFoundException('List is empty');
-    }
     return list;
   }
 
@@ -220,6 +225,7 @@ export class ChemicalsService {
   async updateChemical(
     id: string,
     dto: UpdateChemicalDto,
+    actor?: AuthUser,
   ): Promise<ChemicalEntity> {
     const chemical = await this.getChemicalById(id);
     this.assertNotPastDate(
@@ -247,6 +253,10 @@ export class ChemicalsService {
 
     try {
       await this.chemicalRepository.save(chemical);
+      if (actor) {
+        await this.dataSource.transaction((manager) => this.audit.logAction(manager,
+          'UPDATE_CHEMICAL', actor.userId, id, { fields: Object.keys(dto) }, { updatedAt: new Date() }));
+      }
 
       if (hazardTagCodes && hazardTagCodes.length > 0) {
         await this.addHazardTags(id, { hazardTagCodes });
@@ -274,8 +284,14 @@ export class ChemicalsService {
   }
 
   // Soft delete (preserves compliance soft-delete behavior with string ID)
-  async softDeleteChemical(id: string): Promise<ResponseDto> {
-    const result = await this.chemicalRepository.softDelete(id);
+  async softDeleteChemical(id: string, actor?: AuthUser): Promise<ResponseDto> {
+    const result = await this.dataSource.transaction(async (manager) => {
+      const deleted = await manager.getRepository(ChemicalEntity).softDelete(id);
+      if (deleted.affected && actor) {
+        await this.audit.logAction(manager, 'DELETE_CHEMICAL', actor.userId, id, undefined, { deletedAt: new Date() });
+      }
+      return deleted;
+    });
     if (!result.affected) {
       throw new NotFoundException(`Chemical with ID: ${id} not found`);
     }
@@ -285,6 +301,7 @@ export class ChemicalsService {
   async addHazardTags(
     chemicalId: string,
     dto: AddChemicalHazardTagsDto,
+    actor?: AuthUser,
   ): Promise<ChemicalEntity> {
     return this.dataSource.transaction(async (manager) => {
       const chemicalRepo = manager.getRepository(ChemicalEntity);
@@ -314,6 +331,10 @@ export class ChemicalsService {
         { id: chemicalId },
         { hazardDataVerified: false },
       );
+      if (actor) {
+        await this.audit.logAction(manager, 'UPDATE_CHEMICAL_HAZARD_TAGS', actor.userId, chemicalId,
+          { hazardTagCodes: dto.hazardTagCodes }, { updatedAt: new Date() });
+      }
 
       return chemicalRepo.findOneOrFail({
         where: { id: chemicalId },

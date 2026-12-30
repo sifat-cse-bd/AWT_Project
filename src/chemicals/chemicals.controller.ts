@@ -8,6 +8,7 @@ import {
   Post,
   Query,
   UseGuards,
+  Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ChemicalsService } from './chemicals.service.js';
@@ -21,6 +22,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { ChemicalEntity } from './entities/chemical.entity.js';
 import { PaginationDto } from './dtos/pagination.dto.js';
+import type { AuthUser } from '../auth/auth-user.js';
 
 @ApiTags('chemicals')
 @Controller('chemicals')
@@ -30,20 +32,16 @@ export class ChemicalsController {
   constructor(private readonly chemicalsService: ChemicalsService) {}
 
   @Post('create')
-  @Roles(RegisterableUserRole.MANAGER)
+  @Roles('ADMIN', RegisterableUserRole.MANAGER)
   @ApiOperation({
     summary: 'Register a chemical with its CAS number and hazard tags',
   })
-  async createChemical(@Body() dto: CreateChemicalDto): Promise<ChemicalEntity> {
-    return this.chemicalsService.create(dto);
+  async createChemical(@Body() dto: CreateChemicalDto, @Req() req: { user: AuthUser }): Promise<ChemicalEntity> {
+    return this.chemicalsService.create(dto, req.user);
   }
 
   @Get('hazard-tags')
-  @Roles(
-    RegisterableUserRole.MANAGER,
-    RegisterableUserRole.STUDENT,
-    RegisterableUserRole.LAB_ASSISTANT,
-  )
+  @Roles('ADMIN', RegisterableUserRole.MANAGER)
   @ApiOperation({
     summary: 'List hazard tags available for chemical registration',
   })
@@ -53,19 +51,21 @@ export class ChemicalsController {
 
   @Get('list')
   @Roles(
+    'ADMIN',
     RegisterableUserRole.MANAGER,
-    RegisterableUserRole.STUDENT,
+    RegisterableUserRole.MEMBER,
     RegisterableUserRole.LAB_ASSISTANT,
   )
   @ApiOperation({ summary: 'List registered chemicals' })
   async getChemicalsList(@Query() pagination: PaginationDto): Promise<ChemicalEntity[]> {
     return this.chemicalsService.getChemicalsList(pagination);
+
   }
 
   @Get('get/:id')
   @Roles(
+    'ADMIN',
     RegisterableUserRole.MANAGER,
-    RegisterableUserRole.STUDENT,
     RegisterableUserRole.LAB_ASSISTANT,
   )
   @ApiOperation({ summary: 'Get a registered chemical and its hazard tags' })
@@ -76,33 +76,36 @@ export class ChemicalsController {
   }
 
   @Post(':id/hazard-tags')
-  @Roles(RegisterableUserRole.MANAGER, RegisterableUserRole.LAB_ASSISTANT)
+  @Roles('ADMIN', RegisterableUserRole.MANAGER, RegisterableUserRole.LAB_ASSISTANT)
   @ApiOperation({
     summary: 'Add hazard classes to a chemical and require SDS reverification',
   })
   async addHazardTags(
     @Param('id') id: string,
     @Body() dto: AddChemicalHazardTagsDto,
+    @Req() req: { user: AuthUser },
   ) {
-    return this.chemicalsService.addHazardTags(id, dto);
+    return this.chemicalsService.addHazardTags(id, dto, req.user);
   }
 
   @Patch('update/:id')
-  @Roles(RegisterableUserRole.MANAGER)
+  @Roles('ADMIN', RegisterableUserRole.MANAGER)
   @ApiOperation({ summary: 'Update a registered chemical' })
   async updateChemical(
     @Param('id') id: string,
     @Body() dto: UpdateChemicalDto,
+    @Req() req: { user: AuthUser },
   ): Promise<ChemicalEntity> {
-    return this.chemicalsService.updateChemical(id, dto);
+    return this.chemicalsService.updateChemical(id, dto, req.user);
   }
 
   @Delete('delete/:id')
-  @Roles(RegisterableUserRole.MANAGER)
+  @Roles('ADMIN', RegisterableUserRole.MANAGER)
   @ApiOperation({ summary: 'Soft-delete a registered chemical' })
   async deleteChemical(
     @Param('id') id: string,
+    @Req() req: { user: AuthUser },
   ): Promise<ResponseDto> {
-    return this.chemicalsService.softDeleteChemical(id);
+    return this.chemicalsService.softDeleteChemical(id, req.user);
   }
 }

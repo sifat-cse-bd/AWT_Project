@@ -56,64 +56,56 @@ export class CompatibilityEngineService {
   ): PairCompatibilityResult {
     let conflicts: CompatibilityConflict[] = [];
 
-    if (pairOverride) {
-      if (pairOverride.severity !== CompatibilitySeverity.SAFE) {
-        conflicts = [
-          {
-            conflictingChemical: null,
-            matchedRule: 'SPECIFIC CHEMICAL PAIR OVERRIDE',
-            severity: pairOverride.severity,
-            hazardCategory: HazardCategory.GENERAL,
-            reason: pairOverride.reason,
-            recommendation: pairOverride.recommendation,
-          },
-        ];
-      }
-    } else {
-      const firstTags = new Set(chemicalA.tags);
-      const secondTags = new Set(chemicalB.tags);
-      const matched = new Set<string>();
-
-      for (const rule of rules) {
-        const forward =
-          firstTags.has(rule.tagACode) && secondTags.has(rule.tagBCode);
-        const reverse =
-          firstTags.has(rule.tagBCode) && secondTags.has(rule.tagACode);
-        const key = [rule.tagACode, rule.tagBCode].sort().join('|');
-
-        if ((forward || reverse) && !matched.has(key)) {
-          matched.add(key);
-          conflicts.push({
-            conflictingChemical: {
-              id: chemicalB.id,
-              name: chemicalB.name,
-              cas: chemicalB.casNumber ?? null,
-            },
-            matchedRule: `${rule.tagACode} + ${rule.tagBCode}`,
-            severity: rule.severity,
-            hazardCategory: rule.hazardCategory,
-            reason: rule.reactionSummary,
-            recommendation: rule.storageRecommendation,
-          });
-        }
-      }
-
-      if (!chemicalA.hazardDataVerified || !chemicalB.hazardDataVerified) {
+    const firstTags = new Set(chemicalA.tags);
+    const secondTags = new Set(chemicalB.tags);
+    const matched = new Set<string>();
+    for (const rule of rules) {
+      const forward = firstTags.has(rule.tagACode) && secondTags.has(rule.tagBCode);
+      const reverse = firstTags.has(rule.tagBCode) && secondTags.has(rule.tagACode);
+      const key = [rule.tagACode, rule.tagBCode].sort().join('|');
+      if ((forward || reverse) && !matched.has(key)) {
+        matched.add(key);
         conflicts.push({
-          conflictingChemical: {
-            id: chemicalB.id,
-            name: chemicalB.name,
-            cas: chemicalB.casNumber ?? null,
-          },
-          matchedRule: 'REGISTRY VERIFICATION REQUIRED',
-          severity: CompatibilitySeverity.CAUTION,
-          hazardCategory: HazardCategory.GENERAL,
-          reason:
-            '[UNVERIFIED - CHECK SDS] Hazard tags for one or both chemicals have not been verified.',
-          recommendation:
-            'Review the current SDS and verify hazard tags before relying on compatibility results.',
+          conflictingChemical: { id: chemicalB.id, name: chemicalB.name, cas: chemicalB.casNumber ?? null },
+          matchedRule: `${rule.tagACode} + ${rule.tagBCode}`,
+          severity: rule.severity,
+          hazardCategory: rule.hazardCategory,
+          reason: rule.reactionSummary,
+          recommendation: rule.storageRecommendation,
         });
       }
+    }
+
+    const baselineSeverity = conflicts.reduce<CompatibilitySeverity>(
+      (highest, conflict) => severityRank[conflict.severity] > severityRank[highest] ? conflict.severity : highest,
+      CompatibilitySeverity.SAFE,
+    );
+    if (pairOverride && baselineSeverity !== CompatibilitySeverity.CRITICAL_BLOCK) {
+      conflicts = pairOverride.severity === CompatibilitySeverity.SAFE ? [] : [{
+        conflictingChemical: null,
+        matchedRule: 'SPECIFIC CHEMICAL PAIR OVERRIDE',
+        severity: pairOverride.severity,
+        hazardCategory: HazardCategory.GENERAL,
+        reason: pairOverride.reason,
+        recommendation: pairOverride.recommendation,
+      }];
+    }
+
+    if (!chemicalA.hazardDataVerified || !chemicalB.hazardDataVerified) {
+      conflicts.push({
+        conflictingChemical: {
+          id: chemicalB.id,
+          name: chemicalB.name,
+          cas: chemicalB.casNumber ?? null,
+        },
+        matchedRule: 'REGISTRY VERIFICATION REQUIRED',
+        severity: CompatibilitySeverity.CAUTION,
+        hazardCategory: HazardCategory.GENERAL,
+        reason:
+          '[UNVERIFIED - CHECK SDS] Hazard tags for one or both chemicals have not been verified.',
+        recommendation:
+          'Review the current SDS and verify hazard tags before relying on compatibility results.',
+      });
     }
 
     const highestSeverity = conflicts.reduce(

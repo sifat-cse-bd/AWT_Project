@@ -37,6 +37,9 @@ export class Slot {
   @Column({ nullable: true })
   day?: string;
 
+  @Column({ type: 'varchar', length: 120, default: 'MAIN' })
+  room: string;
+
   @Column({ type: 'date', nullable: true })
   date?: string;
 

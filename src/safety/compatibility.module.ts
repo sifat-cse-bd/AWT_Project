@@ -12,11 +12,14 @@ import { StorageItemEntity } from './entities/storage-item.entity.js';
 import { CompatibilityEngineService } from './compatibility-engine.service.js';
 import { InventoryService } from './inventory.service.js';
 import { SafetyAssistantService } from './safety-assistant.service.js';
+import { SafetyAdminService } from './safety-admin.service.js';
+import { AuditModule } from '../audit/audit.module.js';
 import { SafetyController } from './safety.controller.js';
 import { StorageItemsController } from './storage-items.controller.js';
 
 @Module({
   imports: [
+    AuditModule,
     TypeOrmModule.forFeature([
       ChemicalEntity,
       ChemicalHazardTagEntity,
@@ -34,6 +37,7 @@ import { StorageItemsController } from './storage-items.controller.js';
     CompatibilityEngineService,
     InventoryService,
     SafetyAssistantService,
+    SafetyAdminService,
   ],
   exports: [CompatibilityEngineService, SafetyAssistantService],
 })

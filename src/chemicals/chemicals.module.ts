@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ChemicalEntity } from './entities/chemical.entity.js';
 import { ChemicalHazardTagEntity } from './entities/chemical-hazard-tag.entity.js';
 import { HazardTagEntity } from '../safety/entities/hazard-tag.entity.js';
+import { AuditModule } from '../audit/audit.module.js';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { HazardTagEntity } from '../safety/entities/hazard-tag.entity.js';
       ChemicalHazardTagEntity,
       HazardTagEntity,
     ]),
+    AuditModule,
   ],
   controllers: [ChemicalsController],
   providers: [ChemicalsService],

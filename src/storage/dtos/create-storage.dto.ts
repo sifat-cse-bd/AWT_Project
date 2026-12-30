@@ -19,6 +19,18 @@ export class CreateStorageDto {
   @IsNotEmpty()
   name: string;
 
+  @ApiPropertyOptional({ example: 'Main Building' })
+  @IsOptional() @IsString() @IsNotEmpty()
+  buildingName?: string;
+
+  @ApiPropertyOptional({ example: 'Chemistry Lab 1' })
+  @IsOptional() @IsString() @IsNotEmpty()
+  roomName?: string;
+
+  @ApiPropertyOptional({ example: 'uuid-of-parent-location', nullable: true })
+  @IsOptional() @IsString()
+  parentId?: string;
+
   @ApiProperty({ example: 5, default: 5 })
   @IsOptional()
   @Type(() => Number)

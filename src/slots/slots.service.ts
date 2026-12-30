@@ -10,6 +10,8 @@ import { Booking } from '../bookings/entities/booking.entity.js';
 import { Slot } from './entities/slot.entity.js';
 import { CreateSlotDto } from './dto/create-slot.dto.js';
 import { UpdateSlotDto } from './dto/update-slot.dto.js';
+import { AuditService } from '../audit/audit.service.js';
+import type { AuthUser } from '../auth/auth-user.js';
 
 @Injectable()
 export class SlotsService {
@@ -20,9 +22,10 @@ export class SlotsService {
     private readonly bookingsRepo: Repository<Booking>,
     @InjectRepository(Admin)
     private readonly adminsRepo: Repository<Admin>,
+    private readonly audit: AuditService,
   ) {}
 
-  async create(dto: CreateSlotDto) {
+  async create(dto: CreateSlotDto, actor: AuthUser) {
     this.validateTimeRange(dto.startingTime, dto.endingTime);
 
     const { bookingId, adminId, ...fields } = dto;
@@ -35,7 +38,12 @@ export class SlotsService {
       slot.admin = await this.findAdminOrThrow(adminId);
     }
 
-    const savedSlot = await this.repo.save(slot);
+    const savedSlot = await this.repo.manager.transaction(async (manager) => {
+      const saved = await manager.getRepository(Slot).save(slot);
+      await this.audit.logAction(manager, 'CREATE_SLOT', actor.userId, String(saved.id),
+        { room: saved.room, date: saved.date, startingTime: saved.startingTime, endingTime: saved.endingTime, maxCapacity: saved.maxCapacity }, undefined);
+      return saved;
+    });
     return {
       message: 'Slot created successfully',
       data: this.toResponse(savedSlot),
@@ -55,7 +63,7 @@ export class SlotsService {
     return this.toResponse(slot);
   }
 
-  async update(id: number, dto: UpdateSlotDto) {
+  async update(id: number, dto: UpdateSlotDto, actor: AuthUser) {
     const slot = await this.find(id);
     const { bookingId, adminId, ...fields } = dto;
 
@@ -72,16 +80,25 @@ export class SlotsService {
       slot.admin = adminId ? await this.findAdminOrThrow(adminId) : null;
     }
 
-    const updatedSlot = await this.repo.save(slot);
+    const updatedSlot = await this.repo.manager.transaction(async (manager) => {
+      const saved = await manager.getRepository(Slot).save(slot);
+      await this.audit.logAction(manager, 'UPDATE_SLOT', actor.userId, String(id),
+        { room: saved.room, date: saved.date, startingTime: saved.startingTime, endingTime: saved.endingTime, maxCapacity: saved.maxCapacity },
+        { updatedAt: saved.updatedAt });
+      return saved;
+    });
     return {
       message: 'Slot updated successfully',
       data: this.toResponse(updatedSlot),
     };
   }
 
-  async remove(id: number) {
+  async remove(id: number, actor: AuthUser) {
     await this.find(id);
-    await this.repo.softDelete(id);
+    await this.repo.manager.transaction(async (manager) => {
+      await manager.getRepository(Slot).softDelete(id);
+      await this.audit.logAction(manager, 'DELETE_SLOT', actor.userId, String(id), undefined, { deletedAt: new Date() });
+    });
     return {
       message: 'Slot deleted successfully',
       id,

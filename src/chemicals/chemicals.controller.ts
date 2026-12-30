@@ -10,7 +10,7 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { ChemicalsService } from './chemicals.service.js';
 import { AddChemicalHazardTagsDto } from './dtos/add-chemical-hazard-tags.dto.js';
 import { CreateChemicalDto } from './dtos/create-chemical.dto.js';
@@ -59,7 +59,24 @@ export class ChemicalsController {
   @ApiOperation({ summary: 'List registered chemicals' })
   async getChemicalsList(@Query() pagination: PaginationDto): Promise<ChemicalEntity[]> {
     return this.chemicalsService.getChemicalsList(pagination);
+  }
 
+  @Get('search')
+  @Roles(
+    'ADMIN',
+    RegisterableUserRole.MANAGER,
+    RegisterableUserRole.MEMBER,
+    RegisterableUserRole.LAB_ASSISTANT,
+  )
+  @ApiOperation({ summary: 'Search chemicals by name or synonym' })
+  @ApiQuery({
+    name: 'name',
+    type: String,
+    description: 'Full or partial name or synonym, ignoring case.',
+    example: 'muriatic',
+  })
+  searchChemicals(@Query('name') name: string | undefined): Promise<ChemicalEntity[]> {
+    return this.chemicalsService.searchChemicals(name);
   }
 
   @Get('get/:id')

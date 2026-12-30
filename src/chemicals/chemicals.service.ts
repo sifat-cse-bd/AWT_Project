@@ -200,6 +200,30 @@ export class ChemicalsService {
     return list;
   }
 
+  async searchChemicals(name: string | undefined): Promise<ChemicalEntity[]> {
+    if (typeof name !== 'string' || !name.trim()) {
+      throw new BadRequestException('A chemical name or synonym is required.');
+    }
+
+    // Treat LIKE wildcards in the supplied name as literal characters.
+    const pattern = `%${name.trim().replace(/[!%_]/g, '!$&')}%`;
+    return this.chemicalRepository
+      .createQueryBuilder('chemical')
+      .leftJoinAndSelect('chemical.hazardTags', 'link')
+      .leftJoinAndSelect('link.hazardTag', 'tag')
+      .where(
+        `(chemical.name ILIKE :pattern ESCAPE '!'
+          OR EXISTS (
+            SELECT 1 FROM jsonb_array_elements_text(chemical.synonyms) AS synonym(value)
+            WHERE synonym.value ILIKE :pattern ESCAPE '!'
+          ))`,
+        { pattern },
+      )
+      .orderBy('chemical.name', 'ASC')
+      .addOrderBy('chemical.id', 'ASC')
+      .getMany();
+  }
+
   findAll(): Promise<ChemicalEntity[]> {
     return this.chemicalRepository.find({
       relations: { hazardTags: { hazardTag: true } },

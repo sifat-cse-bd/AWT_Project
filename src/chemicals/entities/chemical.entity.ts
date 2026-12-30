@@ -1,4 +1,4 @@
-import { Column, Entity, OneToMany, PrimaryColumn } from 'typeorm';
+import { Column, DeleteDateColumn, Entity, OneToMany, PrimaryColumn } from 'typeorm';
 import type { Relation } from 'typeorm';
 import {
   MeasuringUnit,
@@ -118,6 +118,9 @@ export class ChemicalEntity {
 
   @Column({ type: 'varchar', length: 500, nullable: true })
   description?: string | null;
+
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', nullable: true })
+  deletedAt: Date | null;
 
   @OneToMany(
     () => ChemicalHazardTagEntity,

@@ -24,6 +24,7 @@ import { BookingResourceReservations1798480000009 } from './migrations/179848000
 import { EquipmentUnitsMaintenance1798480000010 } from './migrations/1798480000010-equipment-units-maintenance.js';
 import { BookingCheckInCompletion1798480000011 } from './migrations/1798480000011-booking-checkin-completion.js';
 import { EquipmentUnitUsage1798480000012 } from './migrations/1798480000012-equipment-unit-usage.js';
+import { ChemicalSoftDelete1798480000013 } from './migrations/1798480000013-chemical-soft-delete.js';
 import { ChemicalPairOverrideEntity } from './safety/entities/chemical-pair-override.entity.js';
 import { HazardTagEntity } from './safety/entities/hazard-tag.entity.js';
 import { IncompatibilityRuleEntity } from './safety/entities/incompatibility-rule.entity.js';
@@ -110,6 +111,7 @@ export const AppDataSource = new DataSource({
     EquipmentUnitsMaintenance1798480000010,
     BookingCheckInCompletion1798480000011,
     EquipmentUnitUsage1798480000012,
+    ChemicalSoftDelete1798480000013,
   ],
   synchronize: false,
 });

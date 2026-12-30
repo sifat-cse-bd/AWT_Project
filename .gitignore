@@ -33,6 +33,7 @@ lerna-debug.log*
 !src/admin/admin.service.spec.ts
 !src/groups/groups.service.spec.ts
 !src/bookings/bookings.service.spec.ts
+!src/chemicals/chemicals.service.spec.ts
 !src/storage/dtos/create-storage.dto.spec.ts
 
 # IDEs and editors

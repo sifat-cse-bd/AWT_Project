@@ -57,6 +57,8 @@ export class ChemicalsService {
   async generateId(): Promise<string> {
     try {
       const existingId = await this.chemicalRepository.find({
+        // Archived chemicals still own their primary keys.
+        withDeleted: true,
         select: { id: true },
         order: { id: 'DESC' },
         take: 1,
@@ -101,6 +103,7 @@ export class ChemicalsService {
       }
 
       const duplicateCas = await chemicalRepo.findOne({
+        withDeleted: true,
         where: { casNumber: dto.casNumber },
       });
       if (duplicateCas) {
@@ -240,6 +243,7 @@ export class ChemicalsService {
       chemicalFields.casNumber !== chemical.casNumber
     ) {
       const duplicateCas = await this.chemicalRepository.findOne({
+        withDeleted: true,
         where: { casNumber: chemicalFields.casNumber },
       });
       if (duplicateCas) {
